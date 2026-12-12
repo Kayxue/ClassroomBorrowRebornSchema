@@ -5,6 +5,6 @@ export default defineConfig({
 	schema: "./schema.ts",
 	dialect: "postgresql",
 	dbCredentials: {
-		url: Bun.env.DATABASE_URL || "postgresql://user:password@localhost:5432/mydb",
+		url: process.env.DATABASE_URL! //|| "postgresql://user:password@localhost:5432/mydb",
 	},
 });
