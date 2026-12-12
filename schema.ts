@@ -1,5 +1,6 @@
-import { relations } from "drizzle-orm";
+import { defineRelations } from "drizzle-orm";
 import {
+	bytea,
 	date,
 	integer,
 	pgEnum,
@@ -24,6 +25,7 @@ export const user = pgTable("user", {
 	job: text("job").notNull(),
 	extension: text("extension").notNull(),
 	role: role("role").notNull(),
+	avatar: bytea("avatar"),
 });
 
 export const classroom = pgTable("classroom", {
@@ -34,6 +36,7 @@ export const classroom = pgTable("classroom", {
 	description: text("description").notNull(),
 	addedTime: timestamp("addedTime", { mode: "date" }).notNull(),
 	updatedTime: timestamp("updatedTime", { mode: "date" }).notNull(),
+	pictures: bytea("pictures").array()
 });
 
 export const borrowing = pgTable("borrowing", {
@@ -61,29 +64,38 @@ export const department = pgTable("department", {
 	location: text("location").notNull(),
 });
 
-export const departmentRelations = relations(department, ({ many }) => ({
-	members: many(user),
-}));
+export const departmentUserRelation = defineRelations({ department, user }, ({ one, many, department, user }) => ({
+	department: {
+		members: many.user()
+	},
+	user: {
+		department: one.department({
+			from: user.departmentId,
+			to: department.id
+		})
+	}
+}))
 
-export const userRelations = relations(user, ({ many, one }) => ({
-	borrows: many(borrowing),
-	department: one(department, {
-		fields: [user.departmentId],
-		references: [department.id],
-	}),
-}));
+export const userBorrowingRelation = defineRelations({ user, borrowing }, ({ many, one, user, borrowing }) => ({
+	user: {
+		borrows: many.borrowing()
+	},
+	borrowing: {
+		user: one.user({
+			from: borrowing.userId,
+			to: user.id
+		})
+	}
+}))
 
-export const classroomRelations = relations(classroom, ({ many }) => ({
-	borrowingDatas: many(borrowing),
-}));
-
-export const borrowingRelations = relations(borrowing, ({ one }) => ({
-	user: one(user, {
-		fields: [borrowing.userId],
-		references: [user.id],
-	}),
-	classroom: one(classroom, {
-		fields: [borrowing.classroomId],
-		references: [classroom.id],
-	}),
-}));
+export const classroomBorrowingRelations = defineRelations({ classroom, borrowing }, ({ many, one, borrowing, classroom }) => ({
+	classroom: {
+		borrows: many.borrowing()
+	},
+	borrowing: {
+		classroom: one.classroom({
+			from: borrowing.classroomId,
+			to: classroom.id
+		})
+	}
+}))
